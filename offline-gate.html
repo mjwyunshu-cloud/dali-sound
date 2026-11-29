@@ -38,8 +38,8 @@
   function displayWallet() {
     firstFrame()?.postMessage({type:'rice-file-wallet', balance, icon}, '*');
     document.getElementById('rice-file-balance').textContent = balance
-      ? '试玩余额 ' + balance + ' 枚 · 本次体验 1 枚'
-      : '试玩余额 0 枚 · 刷新页面可重新领取 10 枚';
+      ? '稻米币余额 ' + balance + ' 枚 · 本次体验 1 枚'
+      : '稻米币余额 0 枚 · 刷新页面可重新领取 10 枚';
     document.getElementById('rice-file-pay').disabled = balance === 0;
   }
   function finish(allow) {

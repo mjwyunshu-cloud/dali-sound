@@ -70,7 +70,7 @@
         pocket.append(image, document.createTextNode(''));
         tip.append(pocket);
       }
-      pocket.lastChild.textContent = (tip.matches('.headphone-tip') ? '试玩稻米币 ' : '余额 ') + m.balance + ' 枚';
+      pocket.lastChild.textContent = (tip.matches('.headphone-tip') ? '稻米币 ' : '余额 ') + m.balance + ' 枚';
     }
   });
   document.addEventListener('DOMContentLoaded', () => parent.postMessage({type:'rice-file-ready'}, '*'));

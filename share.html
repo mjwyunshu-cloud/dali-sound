@@ -1,0 +1,150 @@
+<style>
+  #pawnshop[data-phase="coin"] .pawn-actions { flex-wrap: wrap; }
+  #pawnshop:not([data-phase="coin"]) .square-action { display: none; }
+  .square-action { white-space: nowrap; }
+  a.square-action { display: inline-flex; align-items: center; min-height: 42px; border-radius: 4px; text-decoration: none; }
+  #square-dialog { padding: 22px; text-align: left; color: #f6e5c8; background: #202426; }
+  #square-dialog h2 { margin: 0 0 12px; font: 400 24px var(--hand); }
+  #square-dialog p, #square-dialog textarea { font: 15px/1.6 var(--sans); }
+  #square-dialog textarea { display: block; width: 100%; padding: 10px; margin: 12px 0; resize: vertical; background: #161a1b; color: inherit; border: 1px solid #9f8965; }
+  #square-dialog .square-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #square-dialog a { color: #f2d395; padding: 8px 2px; }
+  #square-dialog .square-close { float: right; font-size: 22px; padding: 0 8px; }
+</style>
+<dialog id="square-dialog" aria-labelledby="square-title">
+  <button type="button" class="square-close" aria-label="关闭分享窗口">×</button>
+  <h2 id="square-title">分享到乡建广场</h2>
+  <p>复制这段声景介绍，再到乡建广场粘贴、确认发布。</p>
+  <textarea rows="4" readonly aria-label="分享文案"></textarea>
+  <div class="square-links">
+    <button type="button" class="recast preset square-copy">复制文案</button>
+    <a href="https://xjdao.xyz/compose" target="_blank" rel="noopener noreferrer">打开乡建发布页 ↗</a>
+  </div>
+  <p role="status" aria-live="polite"></p>
+</dialog>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const save = byId('save-card');
+  const dialog = byId('square-dialog');
+  const field = dialog.querySelector('textarea');
+  const status = dialog.querySelector('[role="status"]');
+  const share = document.createElement('button');
+  share.type = 'button';
+  share.className = 'square-action recast preset';
+  share.textContent = '分享到乡建广场';
+  share.setAttribute('aria-haspopup', 'dialog');
+  save.after(share);
+
+  share.addEventListener('click', () => {
+    const scene = byId('pawn-branch')?.textContent.trim();
+    const roles = byId('pawn-mix')?.title.split(' · ').filter(Boolean).join('、');
+    const bpm = byId('pawn-bpm')?.textContent.trim();
+    const lines = ['我在《大理声场》铸了一枚声音信物。'];
+    const mix = [scene, roles, bpm && bpm + ' BPM'].filter(Boolean).join('｜');
+    const url = dialog.dataset.workUrl;
+    // Keep the confirmed public URL intact, even when the mix description is long.
+    const space = 300 - lines[0].length - (url ? url.length + 1 : 0) - 1;
+    if (mix && space > 0) lines.push(mix.slice(0, space));
+    if (url) lines.push(url);
+    field.value = lines.join('\n');
+    status.textContent = '';
+    dialog.showModal();
+    dialog.querySelector('.square-copy').focus();
+  });
+  dialog.querySelector('.square-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(field.value);
+      status.textContent = '文案已复制。';
+    } catch {
+      field.focus();
+      field.select();
+      status.textContent = '已选中文案，请使用系统的复制功能。';
+    }
+  });
+  dialog.querySelector('.square-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => share.focus());
+  if (dialog.dataset.publish === 'true') {
+    const actions = dialog.querySelector('.square-links');
+    const publish = document.createElement('button');
+    publish.className = 'recast preset';
+    publish.textContent = '确认公开发布';
+    const link = document.createElement('a');
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.hidden = true;
+    actions.prepend(publish,link);
+    let draft, operation, active = false;
+    share.addEventListener('click', () => {
+      if (field.value !== draft) {
+        draft = field.value;
+        operation = crypto.randomUUID();
+        publish.disabled = active;
+        link.hidden = true;
+      }
+    });
+    publish.addEventListener('click', async () => {
+      if (active) return;
+      active = true;
+      publish.disabled = true;
+      let complete = false;
+      try {
+        const response = await fetch('/api/share',{method:'POST',headers:{'content-type':'application/json'}, body:JSON.stringify({operation,text:draft})});
+        if (response.status === 401) {
+          link.href = '/auth/share';
+          link.textContent = '打开乡建授权页';
+          link.hidden = false;
+          status.textContent = '授权后回到这里确认发布。';
+          return;
+        }
+        if (!response.ok) throw Error();
+        link.href = (await response.json()).postUrl;
+        link.textContent = '查看广场帖子';
+        link.hidden = false;
+        complete = true;
+        status.textContent = '已发布到乡建广场。';
+      } catch { status.textContent = '未取得发帖回执，可用原操作重试。'; }
+      finally { active = false; publish.disabled = complete; }
+    });
+  }
+  if (dialog.dataset.account === 'enabled') {
+    const account = document.createElement('a');
+    account.href = '/download?item=pawn';
+    account.target = '_blank';
+    account.rel = 'noopener';
+    account.className = 'square-action recast preset';
+    account.textContent = '下载对折信物卡';
+    share.after(account);
+
+    function addWorkshopLinks() {
+      const doc = document.querySelector('#first iframe')?.contentDocument;
+      if (!doc || doc.getElementById('rice-workshop-style')) return;
+      const workshops = [
+        { anchor: 'dye-save', item: 'dye', label: '下载扎染工序卡' },
+        { anchor: 'rushan-again', item: 'rushan', label: '下载乳扇纪念卡' },
+      ];
+      // The iframe first exists as about:blank before its workshop markup loads.
+      if (!workshops.some(({ anchor }) => doc.getElementById(anchor))) return;
+      for (const { anchor, item, label } of workshops) {
+        const nextTo = doc.getElementById(anchor);
+        if (!nextTo) continue;
+        const link = doc.createElement('a');
+        link.id = item + '-rice';
+        link.href = new URL('/download?item=' + item, location.origin).href;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = label;
+        nextTo.after(link);
+      }
+      const css = doc.createElement('style');
+      css.id = 'rice-workshop-style';
+      css.textContent = '#dye-save[hidden] + #dye-rice{display:none} #dye-rice,#rushan-rice{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid #586e75;border-radius:3px;color:#324e5b;text-decoration:none;white-space:nowrap;font:400 16px var(--hand)} #dye-award-actions,#rushan-finish{flex-wrap:wrap}';
+      doc.head.append(css);
+    }
+    window.addEventListener('message', event => {
+      if (event.data?.type === 'dali-first-ready' && event.source === document.querySelector('#first iframe')?.contentWindow) addWorkshopLinks();
+    });
+    addWorkshopLinks();
+  }
+})();
+</script>

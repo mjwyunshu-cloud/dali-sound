@@ -1,0 +1,128 @@
+<style>
+  #rice-gate { width: min(430px, calc(100vw - 24px)); max-height: 92dvh; overflow: auto; padding: 0; text-align: left; background: #f6efdd; color: #273d39; border: 1px solid #967e58; border-radius: 8px; }
+  #rice-gate .gate-inner { padding: clamp(16px, 3vw, 26px); }
+  #rice-gate h2 { margin: 0; font: 400 26px/1.25 var(--hand); }
+  #rice-gate p { margin: 12px 0; font: 15px/1.65 var(--sans); }
+  #rice-gate .gate-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  #rice-gate button, #rice-gate a { border-radius: 4px; padding: 8px 14px; min-height: 40px; font: 400 16px/1.4 var(--hand); text-decoration: none; }
+  #rice-gate .gate-pay { background: #284c42; color: white; }
+  #rice-gate .gate-back { background: transparent; color: #3d5148; border: 1px solid #a2967d; }
+  #rice-gate iframe { width: 100%; height: min(340px, 46dvh); border: 0; background: #191e20; display: block; }
+  #rice-gate [hidden] { display: none; }
+</style>
+<dialog id="rice-gate" data-price="__PRICE__" data-mixer-price="__MIXER_PRICE__" data-local="__LOCAL__" aria-labelledby="gate-title">
+  <div class="gate-inner">
+    <img src="/rice-coin.png" alt="" width="86" height="86" style="object-fit:contain;float:right">
+    <h2 id="gate-title"></h2>
+    <p id="gate-description" role="status"></p>
+    <div class="gate-actions">
+      <a class="gate-pay" target="_blank" rel="noopener">去解锁</a>
+      <button type="button" class="gate-back">暂不进入</button>
+      __FAUCET__
+    </div>
+  </div>
+  <iframe title="乡建账号与模拟收银台" hidden></iframe>
+</dialog>
+<script>
+(() => {
+  const names = { rushan: '奶奶的烤乳扇', dye: '扎染摊', pawn: '大集混音台' };
+  const gate = document.getElementById('rice-gate');
+  const title = document.getElementById('gate-title');
+  const description = document.getElementById('gate-description');
+  const pay = gate.querySelector('.gate-pay');
+  const frame = gate.querySelector('iframe');
+  const loaded = new WeakMap();
+  const local = gate.dataset.local === 'true';
+  let current;
+  let poll;
+  const route = (path, request) => location.origin + path + '?' + new URLSearchParams({item:request.item,visit:request.visit});
+
+  async function loadController(request) {
+    const {target,item} = request;
+    if (!loaded.has(target)) loaded.set(target, new Set());
+    const items = loaded.get(target);
+    if (items.has(item)) return;
+    await new Promise((resolve, reject) => {
+      const script = target.document.createElement('script');
+      script.src = route('/experience.js', request);
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); reject(Error('体验暂时未能打开')); };
+      target.document.head.append(script);
+    });
+    items.add(item);
+  }
+  function reset() {
+    current = null;
+    clearInterval(poll);
+    frame.hidden = true;
+    frame.removeAttribute('src');
+  }
+  gate.addEventListener('cancel', event => { if (current?.admitting) event.preventDefault(); else reset(); });
+  gate.querySelector('.gate-back').addEventListener('click', () => { if (!current?.admitting) { reset(); gate.close(); } });
+  async function check(request) {
+    if (request !== current || request.checking) return;
+    request.checking = true;
+    try {
+      const response = await fetch(route('/entry-status', request), { cache: 'no-store' });
+      if (!response.ok) throw Error();
+      const status = await response.json();
+      if (current !== request) return;
+      if (!status.unlocked) {
+        if (!gate.open) gate.showModal();
+        return;
+      }
+      await loadController(request);
+      if (request !== current) return;
+      request.admitting = true;
+      const admitted = await fetch(route('/admit',request),{method:'POST'});
+      if (!admitted.ok) throw Error();
+      if (request !== current) return;
+      if (gate.open) gate.close();
+      reset();
+      request.resume();
+      if(typeof playPropSound==='function') playPropSound('coin');
+    } catch {
+      if (current !== request) return;
+      description.textContent = '本次入场暂未核验，请重试。';
+      pay.hidden = false;
+      pay.textContent = '重新核验';
+      request.retry = true;
+      if (!gate.open) gate.showModal();
+    } finally { request.checking = false; request.admitting = false; }
+  }
+  window.daliEntrance = { open(item, target, resume) {
+    if (current) return;
+    const request = {item, target, resume, visit:crypto.randomUUID()};
+    current = request;
+    title.textContent = '进入' + names[item];
+    description.textContent = '本次体验需要 ' + (item === 'pawn' ? gate.dataset.mixerPrice : gate.dataset.price) + '。';
+    pay.href = route('/account', request);
+    pay.textContent = '去支付';
+    pay.hidden = false;
+    check(request);
+  }};
+  pay.addEventListener('click', event => {
+    const request = current;
+    if (!request) return;
+    if (request.retry) {
+      event.preventDefault();
+      request.retry = false;
+      pay.textContent = '去支付';
+      description.textContent = '本次体验需要 ' + (request.item === 'pawn' ? gate.dataset.mixerPrice : gate.dataset.price) + '。';
+      check(request);
+      return;
+    }
+    if (local) {
+      event.preventDefault();
+      frame.src = pay.href;
+      frame.hidden = false;
+      pay.hidden = true;
+    }
+    description.textContent = local ? '确认模拟付款后，将自动进入体验。' : '请在乡建收银台确认付款，然后返回这里继续体验。';
+    clearInterval(poll);
+    poll = setInterval(() => { if (!document.hidden) check(request); }, 1800);
+  });
+  frame.addEventListener('load', () => { if (current && !frame.hidden) check(current); });
+  window.addEventListener('focus', () => { if (current && gate.open) check(current); });
+})();
+</script>

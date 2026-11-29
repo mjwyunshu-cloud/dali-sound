@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.test.example
+*.sqlite*
+第三幕快照.html
+大理声场.html
+.DS_Store
+__pycache__/

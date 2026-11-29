@@ -1,0 +1,78 @@
+<style>
+  .file-stall-price { display:inline-flex;align-items:center;gap:3px;margin-left:.4em;font:500 12px/1 var(--sans);white-space:nowrap;letter-spacing:0 }
+  .file-stall-price img,.file-pocket img { width:1.45em;height:1.45em;vertical-align:middle }
+  .file-pocket { display:inline-flex;align-items:center;gap:5px;color:#624321;letter-spacing:0;white-space:nowrap }
+  .rushan-heading .file-pocket,#dye-title .file-pocket { margin-inline-start:8px;font:400 13px var(--sans); }
+  .headphone-tip:has(.file-pocket) { justify-content:center;flex-wrap:wrap }
+  .file-keepsake { display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid #586e75;border-radius:3px;color:#324e5b;text-decoration:none;white-space:nowrap;font:400 16px var(--hand) }
+  #dye-save[hidden] + .file-keepsake { display:none } #dye-award-actions,#rushan-finish { flex-wrap:wrap }
+</style>
+<script>
+(() => {
+  let waiting;
+  let sequence = 0;
+  window.fileRiceEntry = (item, target, resume) => {
+    if (waiting) return;
+    waiting = {item, resume, id: ++sequence};
+    parent.postMessage({type:'rice-file-enter',item,id:sequence}, '*');
+  };
+  window.onPaidReplay = (button, item, restart) => {
+    button.addEventListener('click', () => window.fileRiceEntry(item, window, restart));
+  };
+  function label(buttonId, state) {
+    const button = document.getElementById(buttonId);
+    if (!button) return;
+    let badge = button.querySelector('.file-stall-price');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'file-stall-price';
+      const coin = document.createElement('img');
+      coin.alt = '';
+      coin.src = state.icon;
+      badge.append(coin, document.createTextNode(''));
+      button.append(badge);
+    }
+    badge.lastChild.textContent = '1 枚';
+  }
+  window.addEventListener('message', e => {
+    if (e.source !== parent) return;
+    const m = e.data;
+    if (m?.type === 'rice-file-answer' && waiting && m.id === waiting.id && m.item === waiting.item) {
+      const next = waiting;
+      waiting = null;
+      if (m.ok) {
+        const dye = m.item === 'dye';
+        const anchor = document.getElementById(dye ? 'dye-save' : 'rushan-again');
+        if (anchor && !anchor.parentElement.querySelector('.file-keepsake') && m.card) {
+          const link = document.createElement('a');
+          link.className = 'file-keepsake';
+          link.textContent = dye ? '下载扎染工序卡' : '下载乳扇纪念卡';
+          link.download = m.card.name;
+          link.href = m.card.url;
+          anchor.after(link);
+        }
+        next.resume();
+      }
+    }
+    if (m?.type !== 'rice-file-wallet') return;
+    label('rushan-enter', m);
+    label('dye-shortcut', m);
+    label('rushan-again', m);
+    label('dye-replay', m);
+    for (const tip of document.querySelectorAll('#welcome .headphone-tip,.rushan-heading h2,#dye-title')) {
+      let pocket = tip.querySelector('.file-pocket');
+      if (!pocket) {
+        pocket = document.createElement('span');
+        pocket.className = 'file-pocket';
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = m.icon;
+        pocket.append(image, document.createTextNode(''));
+        tip.append(pocket);
+      }
+      pocket.lastChild.textContent = (tip.matches('.headphone-tip') ? '试玩稻米币 ' : '余额 ') + m.balance + ' 枚';
+    }
+  });
+  document.addEventListener('DOMContentLoaded', () => parent.postMessage({type:'rice-file-ready'}, '*'));
+})();
+</script>

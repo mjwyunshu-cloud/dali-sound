@@ -1,0 +1,77 @@
+<style>
+  #rice-file-gate { box-sizing:border-box;width:min(368px,calc(100vw - 28px));max-height:92dvh;overflow:auto;padding:0;color:#322c23;text-align:center;
+    background:radial-gradient(ellipse at 48% 26%,#fff8dc,#f5ead0 75%);border:2px solid #625038;border-radius:11px 15px 10px 13px;box-shadow:0 12px 60px #15120d70 }
+  #rice-file-gate::backdrop { background:#1a1d19ac;backdrop-filter:blur(3px) }
+  #rice-file-gate .coin-ticket { padding:18px 24px 20px; }
+  #rice-file-gate .coin-art { display:block;width:clamp(80px,18dvh,146px);height:auto;margin:0 auto 8px }
+  #rice-file-gate h2 { margin:0;font:400 27px/1.3 var(--hand,serif);color:#342c20 }
+  #rice-file-gate p { margin:8px 0 16px;font:15px/1.4 var(--sans,sans-serif);color:#62533d }
+  #rice-file-gate #rice-file-pay { display:block;width:100%;border:1px solid #284335;background:#314d3d;border-radius:5px 7px 4px 6px;color:#fff8df;padding:12px 8px;font:400 19px/1.2 var(--hand,serif);cursor:pointer }
+  #rice-file-gate #rice-file-pay:disabled { opacity:.55;cursor:default }
+  #rice-file-gate #rice-file-cancel { display:inline-block;color:#675740;border:0;background:transparent;padding:10px 14px 2px;font:15px/1.4 var(--hand,serif);cursor:pointer }
+  @media(max-height:440px){#rice-file-gate .coin-ticket{padding:12px 20px}#rice-file-gate .coin-art{width:68px}#rice-file-gate p{margin:5px 0 8px}}
+</style>
+<dialog id="rice-file-gate" aria-labelledby="rice-file-title" aria-describedby="rice-file-balance">
+  <div class="coin-ticket">
+    <img class="coin-art" id="rice-file-art" src="__RICE_IMAGE__" alt="稻穗与苍山纹样的手绘稻米币">
+    <h2 id="rice-file-title"></h2>
+    <p id="rice-file-balance"></p>
+    <button type="button" id="rice-file-pay">支付 1 枚稻米币并进入</button>
+    <button type="button" id="rice-file-cancel">暂不进入</button>
+  </div>
+</dialog>
+<script>
+(() => {
+  const names = new Map([['rushan','奶奶的烤乳扇'],['dye','扎染摊'],['pawn','大集混音台']]);
+  let balance = 10;
+  const gate = document.getElementById('rice-file-gate');
+  const icon = document.getElementById('rice-file-art').src;
+  const cards = JSON.parse(document.getElementById('offline-collection').textContent);
+  const pawnCard = document.createElement('a');
+  pawnCard.className = 'square-action recast preset';
+  pawnCard.textContent = '下载对折信物卡';
+  pawnCard.href = cards.pawn.url;
+  pawnCard.download = cards.pawn.name;
+  document.querySelector('#pawnshop button.square-action').after(pawnCard);
+  let pending;
+  const firstFrame = () => document.querySelector('#first iframe')?.contentWindow;
+  function displayWallet() {
+    firstFrame()?.postMessage({type:'rice-file-wallet', balance, icon}, '*');
+    document.getElementById('rice-file-balance').textContent = balance
+      ? '试玩余额 ' + balance + ' 枚 · 本次体验 1 枚'
+      : '试玩余额 0 枚 · 刷新页面可重新领取 10 枚';
+    document.getElementById('rice-file-pay').disabled = balance === 0;
+  }
+  function finish(allow) {
+    if (!pending || (allow && balance === 0)) return;
+    const transaction = pending;
+    pending = null;
+    if (allow) balance -= 1;
+    if (gate.open) gate.close();
+    displayWallet();
+    transaction.done(allow);
+    if (allow) playPropSound('coin');
+  }
+  function enter(item, done) {
+    if (!names.has(item) || pending) { done(false); return; }
+    pending = {item, done};
+    displayWallet();
+    document.getElementById('rice-file-title').textContent = '进入' + names.get(item);
+    gate.showModal();
+  }
+  window.daliEntrance = {open(item, target, resume) { enter(item, allow => { if (allow) resume(); }); }};
+  window.addEventListener('message', event => {
+    const child = firstFrame();
+    if (!child || event.source !== child) return;
+    const m = event.data;
+    if (m?.type === 'rice-file-ready') return displayWallet();
+    if (m?.type === 'rice-file-enter' && ['dye','rushan'].includes(m.item)) {
+      enter(m.item, ok => child.postMessage({type:'rice-file-answer',item:m.item,id:m.id,ok,card:ok ? cards[m.item] : null}, '*'));
+    }
+  });
+  document.getElementById('rice-file-pay').addEventListener('click', () => finish(true));
+  document.getElementById('rice-file-cancel').addEventListener('click', () => finish(false));
+  gate.addEventListener('cancel', event => {event.preventDefault();finish(false);});
+  displayWallet();
+})();
+</script>

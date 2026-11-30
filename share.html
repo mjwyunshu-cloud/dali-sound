@@ -42,7 +42,8 @@
     const bpm = byId('pawn-bpm')?.textContent.trim();
     const lines = ['我在《大理声场》铸了一枚声音信物。'];
     const mix = [scene, roles, bpm && bpm + ' BPM'].filter(Boolean).join('｜');
-    const url = dialog.dataset.workUrl;
+    const gameUrl = 'https://mjwyunshu-cloud.github.io/dali-sound/';
+    const url = dialog.dataset.workUrl || (location.origin + location.pathname === gameUrl ? gameUrl : '');
     // Keep the confirmed public URL intact, even when the mix description is long.
     const space = 300 - lines[0].length - (url ? url.length + 1 : 0) - 1;
     if (mix && space > 0) lines.push(mix.slice(0, space));

@@ -120,26 +120,18 @@
     function addWorkshopLinks() {
       const doc = document.querySelector('#first iframe')?.contentDocument;
       if (!doc || doc.getElementById('rice-workshop-style')) return;
-      const workshops = [
-        { anchor: 'dye-save', item: 'dye', label: '下载扎染工序卡' },
-        { anchor: 'rushan-again', item: 'rushan', label: '下载乳扇纪念卡' },
-      ];
-      // The iframe first exists as about:blank before its workshop markup loads.
-      if (!workshops.some(({ anchor }) => doc.getElementById(anchor))) return;
-      for (const { anchor, item, label } of workshops) {
-        const nextTo = doc.getElementById(anchor);
-        if (!nextTo) continue;
-        const link = doc.createElement('a');
-        link.id = item + '-rice';
-        link.href = new URL('/download?item=' + item, location.origin).href;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = label;
-        nextTo.after(link);
-      }
+      const dyeSave = doc.getElementById('dye-save');
+      if (!dyeSave) return;
+      const link = doc.createElement('a');
+      link.id = 'dye-rice';
+      link.href = new URL('/download?item=dye', location.origin).href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = '下载扎染工序卡';
+      dyeSave.after(link);
       const css = doc.createElement('style');
       css.id = 'rice-workshop-style';
-      css.textContent = '#dye-save[hidden] + #dye-rice{display:none} #dye-rice,#rushan-rice{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid #586e75;border-radius:3px;color:#324e5b;text-decoration:none;white-space:nowrap;font:400 16px var(--hand)} #dye-award-actions,#rushan-finish{flex-wrap:wrap}';
+      css.textContent = '#dye-save[hidden] + #dye-rice{display:none} #dye-rice{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid #586e75;border-radius:3px;color:#324e5b;text-decoration:none;white-space:nowrap;font:400 16px var(--hand)} #dye-award-actions,#rushan-finish{flex-wrap:wrap}';
       doc.head.append(css);
     }
     window.addEventListener('message', event => {

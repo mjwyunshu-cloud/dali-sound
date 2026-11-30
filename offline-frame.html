@@ -45,12 +45,11 @@
       const next = waiting;
       waiting = null;
       if (m.ok) {
-        const dye = m.item === 'dye';
-        const anchor = document.getElementById(dye ? 'dye-save' : 'rushan-again');
+        const anchor = m.item === 'dye' && document.getElementById('dye-save');
         if (anchor && !anchor.parentElement.querySelector('.file-keepsake') && m.card) {
           const link = document.createElement('a');
           link.className = 'file-keepsake';
-          link.textContent = dye ? '下载扎染工序卡' : '下载乳扇纪念卡';
+          link.textContent = '下载扎染工序卡';
           link.download = m.card.name;
           link.href = m.card.url;
           anchor.after(link);

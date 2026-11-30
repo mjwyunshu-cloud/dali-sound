@@ -1,4 +1,6 @@
 <style>
+  .scene-tools .act-pocket { display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:inherit;font:500 13px/1.2 var(--sans,sans-serif);font-variant-numeric:tabular-nums }
+  .act-pocket img { width:20px;height:20px }
   #rice-file-gate { box-sizing:border-box;width:min(368px,calc(100vw - 28px));max-height:92dvh;overflow:auto;padding:0;color:#322c23;text-align:center;
     background:radial-gradient(ellipse at 48% 26%,#fff8dc,#f5ead0 75%);border:2px solid #625038;border-radius:11px 15px 10px 13px;box-shadow:0 12px 60px #15120d70 }
   #rice-file-gate::backdrop { background:#1a1d19ac;backdrop-filter:blur(3px) }
@@ -24,8 +26,17 @@
 (() => {
   const names = new Map([['rushan','奶奶的烤乳扇'],['dye','扎染摊'],['pawn','大集混音台']]);
   let balance = 10;
+  const collectedHarvests = new Set();
   const gate = document.getElementById('rice-file-gate');
   const icon = document.getElementById('rice-file-art').src;
+  const pocket = document.createElement('span');
+  pocket.className = 'act-pocket';
+  const pocketIcon = document.createElement('img');
+  pocketIcon.alt = '';
+  pocketIcon.src = icon;
+  const amount = document.createTextNode('');
+  pocket.append(pocketIcon, amount);
+  document.getElementById('scene-tools').prepend(pocket);
   const cards = JSON.parse(document.getElementById('offline-collection').textContent);
   const pawnCard = document.createElement('a');
   pawnCard.className = 'square-action recast preset';
@@ -36,6 +47,8 @@
   let pending;
   const firstFrame = () => document.querySelector('#first iframe')?.contentWindow;
   function displayWallet() {
+    amount.textContent = balance + ' 枚';
+    pocket.setAttribute('aria-label', '稻米币余额 ' + amount.textContent);
     firstFrame()?.postMessage({type:'rice-file-wallet', balance, icon}, '*');
     document.getElementById('rice-file-balance').textContent = balance
       ? '稻米币余额 ' + balance + ' 枚 · 本次体验 1 枚'
@@ -65,6 +78,12 @@
     if (!child || event.source !== child) return;
     const m = event.data;
     if (m?.type === 'rice-file-ready') return displayWallet();
+    if (m?.type === 'dali-greenhouse-harvest' && typeof m.harvest === 'string' && !collectedHarvests.has(m.harvest)) {
+      collectedHarvests.add(m.harvest);
+      balance += 1;
+      displayWallet();
+      return;
+    }
     if (m?.type === 'rice-file-enter' && ['dye','rushan'].includes(m.item)) {
       enter(m.item, ok => child.postMessage({type:'rice-file-answer',item:m.item,id:m.id,ok,card:ok ? cards[m.item] : null}, '*'));
     }

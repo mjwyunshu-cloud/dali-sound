@@ -10,6 +10,10 @@
 
 ![2046 年的大理街景](screens/作品截图-2046大理街景.jpg)
 
+2046 年的「生态奇观」新增了声波育菌温室。推窗引风，用夏雨、三弦或蝉鸣喂大菌伞，把发光菌交给小熊可获得 1 枚稻米币。
+
+![2046 年的生态温室与发光菌](screens/作品截图-2046生态温室.jpg)
+
 ![第三幕声音当铺](screens/作品截图-声音当铺.jpg)
 
 ## 运行作品
@@ -34,3 +38,5 @@ node --test tests/backend.test.mjs
 ```
 
 [大理站官方作品页](https://soda.fan/event/xjdao-dali/hackathon/3n37nk62dsdrq/projects/3n3hkfzchdvha)
+
+温室的夏雨声取材自 Borgory 的 [Soft Rain in Forest Raindrops fall on leaves](https://freesound.org/people/Borgory/sounds/678435/)，使用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 授权。

@@ -3,6 +3,10 @@
   .file-stall-price img,.file-pocket img { width:1.45em;height:1.45em;vertical-align:middle }
   .file-pocket { display:inline-flex;align-items:center;gap:5px;color:#624321;letter-spacing:0;white-space:nowrap }
   .rushan-heading .file-pocket,#dye-title .file-pocket { margin-inline-start:8px;font:400 13px var(--sans); }
+  .masthead .file-pocket,.future-work-foot .file-pocket,.sx-phrase .file-pocket { font:500 13px/1.2 var(--sans);font-variant-numeric:tabular-nums }
+  .masthead .file-pocket { margin-inline-end:6px }
+  .future-work-foot .file-pocket { order:-1 }
+  @media(max-width:600px){.masthead .file-pocket{font-size:12px;gap:3px;margin-inline-end:2px}.masthead .file-pocket img{width:1.25em;height:1.25em}}
   .headphone-tip:has(.file-pocket) { justify-content:center;flex-wrap:wrap }
   .file-keepsake { display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid #586e75;border-radius:3px;color:#324e5b;text-decoration:none;white-space:nowrap;font:400 16px var(--hand) }
   #dye-save[hidden] + .file-keepsake { display:none } #dye-award-actions,#rushan-finish { flex-wrap:wrap }
@@ -59,7 +63,7 @@
     label('dye-shortcut', m);
     label('rushan-again', m);
     label('dye-replay', m);
-    for (const tip of document.querySelectorAll('#welcome .headphone-tip,.rushan-heading h2,#dye-title')) {
+    for (const tip of document.querySelectorAll('#welcome .headphone-tip,.masthead .tools,.rushan-heading h2,#dye-title,.future-work-foot,.sx-phrase')) {
       let pocket = tip.querySelector('.file-pocket');
       if (!pocket) {
         pocket = document.createElement('span');
@@ -68,9 +72,12 @@
         image.alt = '';
         image.src = m.icon;
         pocket.append(image, document.createTextNode(''));
-        tip.append(pocket);
+        if (tip.matches('.tools')) tip.prepend(pocket);
+        else tip.append(pocket);
       }
-      pocket.lastChild.textContent = (tip.matches('.headphone-tip') ? '稻米币 ' : '余额 ') + m.balance + ' 枚';
+      const amount = m.balance + ' 枚';
+      pocket.lastChild.textContent = (tip.matches('.headphone-tip') ? '稻米币 ' : '') + amount;
+      pocket.setAttribute('aria-label', '稻米币余额 ' + amount);
     }
   });
   document.addEventListener('DOMContentLoaded', () => parent.postMessage({type:'rice-file-ready'}, '*'));
